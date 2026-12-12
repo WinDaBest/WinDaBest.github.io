@@ -1,1 +1,233 @@
-hi
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burger Stand Demo – Fake Order Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --red: #d8132f;
+    --ink: #2a1a17;
+    --paper: #fffdf8;
+    --line: #ecd9d3;
+    --butter: #ffd23f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.5; }
+  header { background: var(--red); color: #fff; padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+  header h1 { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 1.6rem; margin: 0; }
+  .demo-banner { background: var(--butter); padding: .5rem 1.25rem; font-size: .9rem; font-weight: 500; }
+  #auth { display: flex; align-items: center; gap: .75rem; }
+  #auth img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; }
+  #auth button { font: inherit; background: transparent; color: #fff; border: 1px solid #fff; border-radius: 6px; padding: .3rem .7rem; cursor: pointer; }
+  main { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; display: grid; gap: 2rem; grid-template-columns: 1fr; }
+  @media (min-width: 800px) { main { grid-template-columns: 1fr 320px; align-items: start; } }
+  h2 { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 1.3rem; margin: 0 0 .75rem; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+  .item strong { display: block; }
+  .item small { color: #7a625c; }
+  button.add { font: inherit; font-weight: 700; background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; white-space: nowrap; }
+  button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
+  aside { border: 2px solid var(--ink); border-radius: 10px; padding: 1rem 1.1rem; background: #fff; }
+  .line { display: flex; justify-content: space-between; align-items: center; padding: .3rem 0; gap: .5rem; }
+  .line button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 4px; width: 1.6rem; cursor: pointer; }
+  .total { display: flex; justify-content: space-between; font-weight: 700; border-top: 2px solid var(--ink); margin-top: .75rem; padding-top: .6rem; }
+  #order { width: 100%; margin-top: 1rem; font: inherit; font-weight: 700; background: var(--red); color: #fff; border: 0; border-radius: 8px; padding: .7rem; cursor: pointer; }
+  #order:disabled { background: #c9b8b3; cursor: not-allowed; }
+  #msg { margin-top: .75rem; font-size: .9rem; min-height: 1.4em; }
+  #welcome { font-weight: 500; }
+  #cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff; padding: .9rem 1.25rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; z-index: 10; }
+  #cookie-banner[hidden] { display: none; }
+  #cookie-banner p { margin: 0; max-width: 60ch; font-size: .95rem; }
+  #cookie-banner div { display: flex; gap: .5rem; }
+  #cookie-banner button { font: inherit; font-weight: 700; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; border: 1px solid #fff; background: transparent; color: #fff; }
+  #cookie-banner #cookie-yes { background: var(--butter); border-color: var(--butter); color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Burger Stand</h1>
+  <div id="auth"><span id="welcome"></span><div id="g-btn"></div></div>
+</header>
+<div class="demo-banner">Demo project. Not a real restaurant and not affiliated with any brand. No orders are sent anywhere.</div>
+
+<main>
+  <section>
+    <h2>Menu</h2>
+    <div id="menu"></div>
+  </section>
+
+  <aside>
+    <h2>Your order</h2>
+    <div id="cart"><em>Nothing yet. Add something from the menu.</em></div>
+    <div class="total"><span>Total</span><span id="total">$0.00</span></div>
+    <button id="order" disabled>Sign in to place order</button>
+    <div id="msg" role="status"></div>
+  </aside>
+</main>
+
+<div id="cookie-banner" role="region" aria-label="Cookie notice" hidden>
+  <p>This demo can use cookies to keep your cart and remember your name between visits.</p>
+  <div>
+    <button id="cookie-no">No thanks</button>
+    <button id="cookie-yes">Accept cookies</button>
+  </div>
+</div>
+
+<script>
+  // 1) Paste your OAuth 2.0 Web client ID from Google Cloud Console here.
+  const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
+  const MENU = [
+    { id: 1, name: "Single Burger", desc: "Beef patty, lettuce, tomato, onion", price: 7.49 },
+    { id: 2, name: "Double Burger", desc: "Two patties, cheese, pickles", price: 9.99 },
+    { id: 3, name: "Spicy Chicken Sandwich", desc: "Crispy chicken, hot sauce, mayo", price: 8.49 },
+    { id: 4, name: "Nuggets (10 pc)", desc: "Comes with one dipping sauce", price: 6.29 },
+    { id: 5, name: "Fries", desc: "Sea salt, medium", price: 3.49 },
+    { id: 6, name: "Chili", desc: "Beans, beef, peppers", price: 4.99 },
+    { id: 7, name: "Chocolate Shake", desc: "Thick and cold", price: 4.29 }
+  ];
+
+  let user = null;
+  const cart = {}; // id -> qty
+
+  // --- Cookies ---
+  function setCookie(name, value, days) {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=" + days * 86400 + "; path=/; SameSite=Lax" + secure;
+  }
+  function getCookie(name) {
+    const hit = document.cookie.split("; ").find(c => c.startsWith(name + "="));
+    return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+  }
+  function deleteCookie(name) { setCookie(name, "", 0); }
+  function cookiesAllowed() { return getCookie("cookie_consent") === "yes"; }
+
+  function saveCart() {
+    if (cookiesAllowed()) setCookie("cart", JSON.stringify(cart), 7);
+  }
+  function loadCart() {
+    if (!cookiesAllowed()) return;
+    try {
+      const saved = JSON.parse(getCookie("cart") || "{}");
+      for (const id in saved) {
+        const qty = saved[id];
+        if (MENU.some(m => m.id == id) && Number.isInteger(qty) && qty > 0) cart[id] = qty;
+      }
+    } catch (e) { /* ignore a damaged cookie */ }
+  }
+  function showWelcome() {
+    const name = getCookie("last_name");
+    if (name && cookiesAllowed()) $("#welcome").textContent = "Welcome back, " + name + ".";
+  }
+  function initCookieBanner() {
+    if (getCookie("cookie_consent")) return;
+    const banner = $("#cookie-banner");
+    banner.hidden = false;
+    $("#cookie-yes").onclick = () => {
+      setCookie("cookie_consent", "yes", 365);
+      banner.hidden = true;
+      saveCart();
+    };
+    $("#cookie-no").onclick = () => {
+      setCookie("cookie_consent", "no", 365);
+      deleteCookie("cart");
+      deleteCookie("last_name");
+      banner.hidden = true;
+    };
+  }
+
+  const $ = (s) => document.querySelector(s);
+  const money = (n) => "$" + n.toFixed(2);
+
+  function renderMenu() {
+    $("#menu").innerHTML = MENU.map(i => `
+      <div class="item">
+        <div><strong>${i.name}</strong><small>${i.desc}</small></div>
+        <div><span>${money(i.price)}</span>
+        <button class="add" data-id="${i.id}">Add</button></div>
+      </div>`).join("");
+    $("#menu").addEventListener("click", (e) => {
+      const id = e.target.dataset && e.target.dataset.id;
+      if (id) { cart[id] = (cart[id] || 0) + 1; renderCart(); }
+    });
+  }
+
+  function renderCart() {
+    const ids = Object.keys(cart).filter(id => cart[id] > 0);
+    $("#cart").innerHTML = ids.length ? ids.map(id => {
+      const it = MENU.find(m => m.id == id);
+      return `<div class="line"><span>${cart[id]} × ${it.name}</span>
+        <span><button data-minus="${id}" aria-label="Remove one ${it.name}">−</button></span></div>`;
+    }).join("") : "<em>Nothing yet. Add something from the menu.</em>";
+    const total = ids.reduce((s, id) => s + cart[id] * MENU.find(m => m.id == id).price, 0);
+    $("#total").textContent = money(total);
+    updateOrderButton(ids.length > 0);
+    saveCart();
+  }
+
+  $("#cart").addEventListener("click", (e) => {
+    const id = e.target.dataset && e.target.dataset.minus;
+    if (id) { cart[id] -= 1; renderCart(); }
+  });
+
+  function updateOrderButton(hasItems) {
+    const btn = $("#order");
+    if (!user) { btn.disabled = true; btn.textContent = "Sign in to place order"; }
+    else if (!hasItems) { btn.disabled = true; btn.textContent = "Add items to order"; }
+    else { btn.disabled = false; btn.textContent = "Place order (demo)"; }
+  }
+
+  $("#order").addEventListener("click", () => {
+    const ids = Object.keys(cart).filter(id => cart[id] > 0);
+    ids.forEach(id => delete cart[id]);
+    renderCart();
+    $("#msg").textContent = `Thanks, ${user.given_name || user.name}! Demo order placed. Nothing was sent.`;
+  });
+
+  // --- Google Sign-In ---
+  function decodeJwt(token) {
+    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = decodeURIComponent(atob(b64).split("").map(c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
+    return JSON.parse(json);
+  }
+
+  function onGoogleCredential(response) {
+    // For a real app, send response.credential to your backend and verify it there.
+    // Decoding in the browser is fine for a demo, but it is NOT proof of identity.
+    user = decodeJwt(response.credential);
+    if (cookiesAllowed()) setCookie("last_name", user.given_name || user.name, 30);
+    renderAuth();
+  }
+
+  function renderAuth() {
+    const box = $("#auth");
+    if (user) {
+      box.innerHTML = `<img src="${user.picture}" alt="" referrerpolicy="no-referrer">
+        <span>${user.name}</span><button id="signout">Sign out</button>`;
+      $("#signout").addEventListener("click", () => {
+        google.accounts.id.disableAutoSelect();
+        deleteCookie("last_name");
+        user = null; location.reload();
+      });
+    }
+    renderCart();
+  }
+
+  window.addEventListener("load", () => {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+    google.accounts.id.renderButton($("#g-btn"), { theme: "filled_blue", size: "medium", text: "signin_with" });
+  });
+
+  loadCart();
+  renderMenu();
+  renderCart();
+  showWelcome();
+  initCookieBanner();
+</script>
+</body>
+</html>
