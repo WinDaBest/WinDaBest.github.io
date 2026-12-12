@@ -39,6 +39,8 @@
   #order:disabled { background: #c9b8b3; cursor: not-allowed; }
   #msg { margin-top: .75rem; font-size: .9rem; min-height: 1.4em; }
   #welcome { font-weight: 500; }
+  footer { max-width: 1000px; margin: 0 auto; padding: 0 1.25rem 5rem; font-size: .9rem; color: #7a625c; }
+  footer a, #cookie-banner a { color: inherit; }
   #cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff; padding: .9rem 1.25rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; z-index: 10; }
   #cookie-banner[hidden] { display: none; }
   #cookie-banner p { margin: 0; max-width: 60ch; font-size: .95rem; }
@@ -70,8 +72,12 @@
   </aside>
 </main>
 
+<footer>
+  <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a>
+</footer>
+
 <div id="cookie-banner" role="region" aria-label="Cookie notice" hidden>
-  <p>This demo can use cookies to keep your cart and remember your name between visits.</p>
+  <p>This demo can use cookies to keep your cart and remember your name between visits. <a href="privacy.html">Privacy Policy</a></p>
   <div>
     <button id="cookie-no">No thanks</button>
     <button id="cookie-yes">Accept cookies</button>
